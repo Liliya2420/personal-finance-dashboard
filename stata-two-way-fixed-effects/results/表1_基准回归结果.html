@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>表1 基准回归结果</title>
+<style>
+  body { font-family: "Times New Roman", "SimSun", serif; background: #fff; color: #111;
+         display: flex; justify-content: center; padding: 48px 16px; }
+  .wrap { max-width: 860px; width: 100%; }
+  h2 { text-align: center; font-family: "SimHei","Microsoft YaHei",sans-serif;
+       font-size: 17px; margin: 0 0 18px; }
+  h2 span { font-weight: normal; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 10px; text-align: center; vertical-align: middle; }
+  thead tr:first-child th { border-top: 2px solid #000; }
+  thead tr:last-child th { border-bottom: 1px solid #000; }
+  tbody tr:last-child td { border-bottom: 2px solid #000; }
+  td.vname, th.vname { text-align: left; width: 240px; }
+  .se { color: #333; display: block; margin-top: 2px; }
+  .meta td { padding: 5px 10px; }
+  .note { font-size: 12.5px; color: #444; margin-top: 10px; line-height: 1.7; }
+  .colsep { border-left: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h2><span>表1</span> 基准回归结果</h2>
+<table>
+<thead>
+<tr><th class="vname">变量</th><th colspan="4">ROA</th></tr>
+<tr><th class="vname"></th><th>（1）</th><th class="colsep">（2）</th><th class="colsep">（3）</th><th class="colsep">（4）</th></tr></thead><tbody><tr><td class="vname">Top1（第一大股东持股比例）</td><td>0.0681***<span class="se">(0.0039)</span></td><td class="colsep">0.0388***<span class="se">(0.0033)</span></td><td class="colsep">0.0861***<span class="se">(0.0065)</span></td><td class="colsep">0.0497***<span class="se">(0.0057)</span></td></tr><tr><td class="vname">Size（公司规模）</td><td>--<span class="se">(--)</span></td><td class="colsep">0.0155***<span class="se">(0.0005)</span></td><td class="colsep">--<span class="se">(--)</span></td><td class="colsep">0.0180***<span class="se">(0.0008)</span></td></tr><tr><td class="vname">Lev（资产负债率）</td><td>--<span class="se">(--)</span></td><td class="colsep">-0.1457***<span class="se">(0.0029)</span></td><td class="colsep">--<span class="se">(--)</span></td><td class="colsep">-0.1593***<span class="se">(0.0038)</span></td></tr><tr><td class="vname">ListAge（上市年限）</td><td>--<span class="se">(--)</span></td><td class="colsep">-0.0135***<span class="se">(0.0006)</span></td><td class="colsep">--<span class="se">(--)</span></td><td class="colsep">-0.0203***<span class="se">(0.0009)</span></td></tr><tr><td class="vname">常数项</td><td>0.0016<span class="se">(0.0023)</span></td><td class="colsep">-0.2249***<span class="se">(0.0099)</span></td><td class="colsep">0.0102***<span class="se">(0.0033)</span></td><td class="colsep">-0.2731***<span class="se">(0.0169)</span></td></tr><tr><td class="vname">控制变量</td><td>否</td><td class="colsep">是</td><td class="colsep">否</td><td class="colsep">是</td></tr><tr><td class="vname">年份固定效应</td><td>是</td><td class="colsep">是</td><td class="colsep">是</td><td class="colsep">是</td></tr><tr><td class="vname">企业固定效应</td><td>否</td><td class="colsep">否</td><td class="colsep">是</td><td class="colsep">是</td></tr><tr><td class="vname">样本量</td><td>57 205</td><td class="colsep">57 205</td><td class="colsep">57 205</td><td class="colsep">57 205</td></tr><tr><td class="vname">R²</td><td>0.0505</td><td class="colsep">0.2601</td><td class="colsep">0.0969</td><td class="colsep">0.2327</td></tr></tbody></table>
+<p class="note">注：*、**、*** 分别表示在 10%、5%、1% 的水平上显著，括号内为企业层面聚类稳健标准误；列（3）（4）报告的是组内 R²（within R²）。</p>
+</div>
+</body>
+</html>
