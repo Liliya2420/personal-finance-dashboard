@@ -10,6 +10,7 @@
 | 作业二 | 描述性统计分析 | [`stata-descriptive-stats/`](stata-descriptive-stats) | Stata 12 SE |
 | 作业三 | 双向固定效应模型回归 | [`stata-two-way-fixed-effects/`](stata-two-way-fixed-effects) | Stata 12 SE + Pandas |
 | 作业四 | 跨境电商综试区政策多期 DID 与平行趋势检验 | [`cross-border-ecommerce-did/`](cross-border-ecommerce-did) | Stata 12 SE + Pandas + PIL |
+| 作业五 | 上市公司绿色投资数据合并与三图可视化（柱状／散点／折线） | [`大数据金融_绿色投资分析/`](大数据金融_绿色投资分析) | Python + Pandas + ECharts + Matplotlib |
 
 ---
 
