@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上市公司财务数据合并 · 柱状图 / 散点图 / 折线图</title>
+<script src="./echarts.min.js"></script>
+<script src="./chart_data.js"></script>
+<style>
+:root{
+  --bg:#f4f7fc; --card:#ffffff; --ink:#1f2937; --sub:#6b7280;
+  --line:#e4e9f2; --blue:#2563eb; --teal:#0d9488; --orange:#e0870b;
+  --soft:#eaf0ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",Arial,sans-serif;
+  line-height:1.75;}
+.wrap{max-width:1180px;margin:0 auto;padding:34px 24px 64px;}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:.5px;}
+.sub{color:var(--sub);font-size:14px;margin-bottom:26px;}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:16px 18px;box-shadow:0 1px 3px rgba(20,40,80,.05);}
+.card .k{font-size:12px;color:var(--sub);}
+.card .v{font-size:25px;font-weight:700;color:var(--blue);margin-top:2px;line-height:1.3;}
+.card .n{font-size:12px;color:var(--sub);margin-top:2px;}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:22px 26px 24px;margin-bottom:22px;box-shadow:0 1px 3px rgba(20,40,80,.05);}
+.panel h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tag{display:inline-block;font-size:11px;padding:2px 10px;border-radius:20px;
+  background:var(--soft);color:var(--blue);font-weight:700;}
+.hint{background:#f7faff;border-left:3px solid var(--blue);padding:10px 14px;
+  font-size:13px;color:#475569;border-radius:0 8px 8px 0;margin:12px 0 16px;}
+.note{font-size:12px;color:var(--sub);margin-top:12px;line-height:1.7;}
+.chart{width:100%;height:430px;}
+.chart.tall{height:460px;}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+th{background:#f2f6fd;color:#334155;font-weight:700;white-space:nowrap;}
+td code{background:#eef2ff;color:#3730a3;padding:1px 5px;border-radius:4px;font-size:12px;}
+.ctrl{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-size:13px;color:#475569;flex-wrap:wrap;}
+select{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--ink);font-size:13px;font-family:inherit;cursor:pointer;}
+.badge{display:inline-block;background:#fff7ed;border:1px solid #fed7aa;color:#b45309;
+  padding:3px 10px;border-radius:8px;font-size:12px;margin-left:4px;}
+footer{color:var(--sub);font-size:12px;text-align:center;margin-top:32px;line-height:2;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>上市公司财务数据合并 · 三种图</h1>
+  <div class="sub">被解释变量：绿色投资（自己找的数据）　|　解释 / 控制变量：公司财务与治理指标（老师给的数据）　|　合并主键：证券代码 stkcd + 年份 year</div>
+
+  <div class="cards">
+    <div class="card"><div class="k">合并后面板行数</div><div class="v" id="m1">—</div><div class="n">公司-年观测</div></div>
+    <div class="card"><div class="k">成功匹配控制变量</div><div class="v" id="m2">—</div><div class="n">行（可直接用于回归）</div></div>
+    <div class="card"><div class="k">上市公司家数</div><div class="v" id="m3">—</div><div class="n">覆盖 <span id="m4">—</span></div></div>
+    <div class="card"><div class="k">合并后字段数</div><div class="v" id="m5">—</div><div class="n">Y + X + 标识变量</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>数据是怎么合并的 <span class="tag">先搞清楚角色</span></h2>
+    <div class="hint">
+      先说一个核对结果：两个文件夹里放的其实是<b>同一批数据的两种格式</b>——老师目录的绿色投资 <code>.xlsx</code> 和你根目录的 <code>.dta</code> 数值完全一致（逐行差为 0）；控制变量 <code>.dta</code> 两份文件字节完全相同。
+      所以这里说的"合并"，指的是把<b>两张内容不同的表</b>按公司代码和年份拼成一张宽表：一张提供被解释变量 Y，另一张提供解释变量 X。合并结果已放在你自己的财务数据目录里，<b>原始文件没有改动</b>。
+    </div>
+    <table>
+      <tr><th>角色</th><th>字段</th><th>含义（大白话）</th><th>来自哪套数据</th></tr>
+      <tr><td><b>被解释变量 Y</b></td><td><code>绿色投资1</code> / <code>GI1</code></td><td>资本化绿色投资 ÷ 资产总计，衡量公司"真金白银投了多少绿色项目"</td><td>自己找的绿色投资数据（主表）</td></tr>
+      <tr><td>被解释变量 Y（备用）</td><td><code>绿色投资2</code> / <code>GI2</code></td><td>费用化绿色投资 ÷ 营业总收入，换个口径做稳健性检验</td><td>自己找的绿色投资数据</td></tr>
+      <tr><td><b>解释 / 控制变量 X</b></td><td><code>Size</code> <code>Lev</code> <code>ROA</code> <code>ATO</code> <code>Cashflow</code> <code>Growth</code> <code>TobinQ</code> <code>SOE</code> <code>Board</code> <code>Indep</code> <code>Top1</code> <code>Dual</code> <code>FIXED</code> …</td><td>公司规模、负债率、盈利能力、成长性、股权性质、董事会特征等，用来解释 Y 的差异</td><td>老师给的控制变量数据（配套）</td></tr>
+      <tr><td>分组 / 标识</td><td><code>行业门类</code> <code>省份</code> <code>产权性质</code> <code>证券简称</code></td><td>用来给公司分类、画分组对比图</td><td>两表合并后整理</td></tr>
+      <tr><td>对齐键</td><td><code>stkcd</code> + <code>year</code></td><td>"哪家公司、哪一年"——两表靠它一行一行对上</td><td>两表共有</td></tr>
+    </table>
+    <div class="note">匹配情况：全量 <span id="t1">—</span> 行中，<span id="t2">—</span> 行（<span id="t3">—</span>%）成功匹配到老师的控制变量；把核心 Y 和 X 的缺失都去掉后，可直接跑回归的样本是 <span id="t4">—</span> 行。没有匹配上的主要是 2000 年、2025 年以及老师样本里未收录的公司。</div>
+  </div>
+
+  <div class="panel">
+    <h2>图 1 · 柱状图 <span class="tag">分组变量 → 被解释变量</span></h2>
+    <div class="hint">每根柱子代表一个行业门类，柱子越长说明这个行业的公司<b>平均绿色投资越多</b>。这是用"分类的解释变量"去比较被解释变量的典型画法：一眼看出哪些行业更"绿色"。</div>
+    <div id="chart_bar" class="chart tall"></div>
+    <div class="note">口径：按 <code>绿色投资1</code> 求各行业均值，只保留公司-年样本数 ≥ 200 的门类，按均值从高到低排列。数据已剔除金融业、ST/PT 并做过缩尾处理。</div>
+  </div>
+
+  <div class="panel">
+    <h2>图 2 · 散点图 <span class="tag">解释变量 X → 被解释变量 Y</span></h2>
+    <div class="hint">每个点是一家公司某一年的观测。<b>横轴是解释变量 X（用下拉框切换 4 个）</b>，纵轴是被解释变量 <code>绿色投资1</code>。橙线是拟合出来的直线，<b>r 是相关系数</b>：r 为正表示 X 越大、Y 倾向于越大；r 接近 0 表示两者几乎没有线性关系。</div>
+    <div class="ctrl">
+      选择横轴上的解释变量：
+      <select id="xsel">
+        <option value="Size">公司规模 Size</option>
+        <option value="Lev">资产负债率 Lev</option>
+        <option value="ROA">总资产净利润率 ROA</option>
+        <option value="TobinQ">托宾 Q 值 TobinQ</option>
+      </select>
+      <span class="badge" id="rval">—</span>
+    </div>
+    <div id="chart_sc" class="chart"></div>
+    <div class="note" id="scnote">—</div>
+  </div>
+
+  <div class="panel">
+    <h2>图 3 · 折线图 <span class="tag">时间趋势 + 分组对比</span></h2>
+    <div class="hint">横轴是年份，纵轴是每年全体公司 <code>绿色投资1</code> 的平均值，看的是<b>随时间怎么变</b>。灰色虚线是全体样本，另外两条按 <code>SOE</code>（股权性质）分组，用来比较不同产权性质的公司走出的是不是同一条趋势。</div>
+    <div id="chart_ln" class="chart tall"></div>
+    <div class="note">口径：按年份求均值。<code>SOE=1</code> / <code>SOE=0</code> 直接沿用老师数据里的股权性质字段（通常 1 表示国有企业）。分组折线只覆盖两张表都匹配上的 2001–2024 年。</div>
+  </div>
+
+  <footer>
+    合并数据文件：上市公司财务数据_合并（绿色投资+控制变量）.xlsx / .csv（含「合并全量」「回归样本」「字段说明」三个工作表）<br>
+    图表可点右上角 <b>保存为图片</b> 导出；同目录下另有 3 张 PNG 可直接放进作业。
+  </footer>
+</div>
+
+<script>
+(function(){
+  var C = {blue:'#2563eb', teal:'#0d9488', orange:'#e0870b', gray:'#94a3b8',
+           ink:'#334155', grid:'#e8edf5'};
+  var TXT = {color:C.ink, fontFamily:'Microsoft YaHei, sans-serif'};
+  var M = DATA.meta;
+
+  // 顶部指标
+  document.getElementById('m1').textContent = M.n_all.toLocaleString();
+  document.getElementById('m2').textContent = M.n_match.toLocaleString();
+  document.getElementById('m3').textContent = M.n_firm.toLocaleString();
+  document.getElementById('m4').textContent = M.year_min + '–' + M.year_max + ' 年';
+  document.getElementById('m5').textContent = M.n_col;
+  document.getElementById('t1').textContent = M.n_all.toLocaleString();
+  document.getElementById('t2').textContent = M.n_match.toLocaleString();
+  document.getElementById('t3').textContent = M.match_rate;
+  document.getElementById('t4').textContent = M.n_reg.toLocaleString();
+  document.getElementById('scnote').textContent =
+    '口径：从全样本随机抽取 3000 个公司-年观测。' + DATA.scatter.ycap_note +
+    '；' + DATA.scatter.note + '。拟合线与相关系数 r 均基于图中绘出的点计算。';
+
+  var saveTool = {right:14, top:2, feature:{saveAsImage:{title:'保存为图片', pixelRatio:2}}};
+
+  // ---------- 图 1 柱状图（横向，行业名较长） ----------
+  var barNames = DATA.bar.names.slice().reverse();
+  var barVals  = DATA.bar.values.slice().reverse();
+  var barCnts  = DATA.bar.counts.slice().reverse();
+  var barChart = echarts.init(document.getElementById('chart_bar'));
+  barChart.setOption({
+    backgroundColor:'transparent',
+    tooltip:{trigger:'axis', axisPointer:{type:'shadow'},
+      formatter:function(p){
+        var i = p[0].dataIndex;
+        return '<b>'+barNames[i]+'</b><br/>绿色投资1 均值：<b>'+barVals[i].toFixed(4)+
+               '</b><br/>公司-年样本数：'+barCnts[i].toLocaleString();
+      }},
+    grid:{left:158, right:76, top:14, bottom:40},
+    xAxis:{type:'value', name:'绿色投资1 均值', nameLocation:'middle', nameGap:28,
+      axisLabel:{color:C.ink, fontSize:11}, splitLine:{lineStyle:{color:C.grid}},
+      nameTextStyle:{color:C.ink, fontSize:12},
+      axisLine:{lineStyle:{color:'#cbd5e1'}}},
+    yAxis:{type:'category', data:barNames,
+      axisLabel:{color:C.ink, fontSize:12}, axisTick:{show:false},
+      axisLine:{lineStyle:{color:'#cbd5e1'}}},
+    series:[{type:'bar', data:barVals, barWidth:'60%',
+      itemStyle:{color:new echarts.graphic.LinearGradient(0,0,1,0,
+        [{offset:0,color:'#9dbbfb'},{offset:1,color:'#2563eb'}]), borderRadius:[0,5,5,0]},
+      label:{show:true, position:'right', color:C.ink, fontSize:11,
+        formatter:function(p){return p.value.toFixed(3);}}}],
+    toolbox:saveTool,
+    animationDuration:750
+  });
+
+  // ---------- 图 2 散点图（可切换解释变量） ----------
+  var XLAB = {Size:'公司规模 Size', Lev:'资产负债率 Lev',
+              ROA:'总资产净利润率 ROA', TobinQ:'托宾 Q 值 TobinQ'};
+  var scChart = echarts.init(document.getElementById('chart_sc'));
+  function renderScatter(xv){
+    var v = DATA.scatter.vars[xv];
+    document.getElementById('rval').textContent =
+      '相关系数 r = ' + v.r.toFixed(4) + '　拟合斜率 = ' + v.slope.toFixed(4) + '　绘点 ' + v.n + ' 个';
+    scChart.setOption({
+      backgroundColor:'transparent',
+      tooltip:{trigger:'item', formatter:function(p){
+        if(p.seriesName === '拟合线') return '线性拟合线';
+        return XLAB[xv] + '：' + p.value[0] + '<br/>绿色投资1（Y）：' + p.value[1];
+      }},
+      grid:{left:82, right:34, top:22, bottom:62},
+      xAxis:{type:'value', name:XLAB[xv], nameLocation:'middle', nameGap:32,
+        min:v.xmin, max:v.xmax,
+        axisLabel:{color:C.ink, fontSize:11}, splitLine:{lineStyle:{color:C.grid}},
+        nameTextStyle:{color:C.ink, fontSize:12},
+        axisLine:{lineStyle:{color:'#cbd5e1'}}},
+      yAxis:{type:'value', name:'绿色投资1（被解释变量 Y）', nameLocation:'middle', nameGap:48,
+        min:0, max:DATA.scatter.ycap,
+        axisLabel:{color:C.ink, fontSize:11}, splitLine:{lineStyle:{color:C.grid}},
+        nameTextStyle:{color:C.ink, fontSize:12},
+        axisLine:{lineStyle:{color:'#cbd5e1'}}},
+      series:[
+        {name:'样本点', type:'scatter', data:v.points, symbolSize:4.5,
+         itemStyle:{color:'rgba(37,99,235,0.34)'}},
+        {name:'拟合线', type:'line', data:v.fit, showSymbol:false, z:6,
+         lineStyle:{color:C.orange, width:2.6}}
+      ],
+      toolbox:saveTool,
+      animationDuration:450
+    }, true);
+  }
+  document.getElementById('xsel').addEventListener('change', function(e){
+    renderScatter(e.target.value);
+  });
+  renderScatter('Size');
+
+  // ---------- 图 3 折线图 ----------
+  var lnChart = echarts.init(document.getElementById('chart_ln'));
+  lnChart.setOption({
+    backgroundColor:'transparent',
+    tooltip:{trigger:'axis', valueFormatter:function(v){
+      return (v === null || v === undefined) ? '-' : Number(v).toFixed(4);
+    }},
+    legend:{data:['SOE=1','SOE=0','全体样本'], top:6,
+      textStyle:{color:C.ink, fontSize:12}, itemGap:22},
+    grid:{left:82, right:34, top:52, bottom:62},
+    xAxis:{type:'category', data:DATA.line.years, name:'年份', nameLocation:'middle', nameGap:34,
+      axisLabel:{color:C.ink, fontSize:11, rotate:45},
+      axisTick:{show:false}, axisLine:{lineStyle:{color:'#cbd5e1'}},
+      nameTextStyle:{color:C.ink, fontSize:12}},
+    yAxis:{type:'value', name:'绿色投资1 均值', nameLocation:'middle', nameGap:48,
+      axisLabel:{color:C.ink, fontSize:11}, splitLine:{lineStyle:{color:C.grid}},
+      axisLine:{lineStyle:{color:'#cbd5e1'}},
+      nameTextStyle:{color:C.ink, fontSize:12}},
+    series:[
+      {name:'SOE=1', type:'line', data:DATA.line.series['SOE=1'].values,
+       smooth:true, symbol:'circle', symbolSize:5, connectNulls:true,
+       lineStyle:{width:2.4, color:C.blue}, itemStyle:{color:C.blue}},
+      {name:'SOE=0', type:'line', data:DATA.line.series['SOE=0'].values,
+       smooth:true, symbol:'circle', symbolSize:5, connectNulls:true,
+       lineStyle:{width:2.4, color:C.teal}, itemStyle:{color:C.teal}},
+      {name:'全体样本', type:'line', data:DATA.line.all, smooth:true,
+       showSymbol:false, connectNulls:true,
+       lineStyle:{width:2, color:C.gray, type:'dashed'}}
+    ],
+    toolbox:saveTool,
+    dataZoom:[{type:'inside'}],
+    animationDuration:850
+  });
+
+  window.addEventListener('resize', function(){
+    barChart.resize(); scChart.resize(); lnChart.resize();
+  });
+})();
+</script>
+</body>
+</html>
