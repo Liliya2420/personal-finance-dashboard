@@ -9,6 +9,7 @@
 | 作业一 | 个人财务看板 | 仓库根目录（`app.py` 等） | Python + Streamlit + Pandas |
 | 作业二 | 描述性统计分析 | [`stata-descriptive-stats/`](stata-descriptive-stats) | Stata 12 SE |
 | 作业三 | 双向固定效应模型回归 | [`stata-two-way-fixed-effects/`](stata-two-way-fixed-effects) | Stata 12 SE + Pandas |
+| 作业四 | 跨境电商综试区政策多期 DID 与平行趋势检验 | [`cross-border-ecommerce-did/`](cross-border-ecommerce-did) | Stata 12 SE + Pandas + PIL |
 
 ---
 
