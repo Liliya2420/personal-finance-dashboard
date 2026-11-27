@@ -1,0 +1,12 @@
+N_total=59241
+N_Treat1=50477
+N_Post1=24322
+N_DID1=24322
+batch1=2093
+batch2=18147
+batch3=15071
+batch4=5543
+batch5=4965
+batch6=1949
+batch7=2173
+batch8=536

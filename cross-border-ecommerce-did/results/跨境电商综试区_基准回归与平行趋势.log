@@ -1,0 +1,300 @@
+
+  ___  ____  ____  ____  ____ (R)
+ /__    /   ____/   /   ____/
+___/   /   /___/   /   /___/   12.0   Copyright 1985-2011 StataCorp LP
+  Statistics/Data Analysis            StataCorp
+                                      4905 Lakeway Drive
+     Special Edition                  College Station, Texas 77845 USA
+                                      800-STATA-PC        http://www.stata.com
+                                      979-696-4600        stata@stata.com
+                                      979-696-4601 (fax)
+
+
+Notes:
+      1.  (/v# option or -set maxvar-) 5000 maximum variables
+      2.  Stata running in batch mode
+
+. do E:\学委工作\课程收集\大数据金融课程\大数据金融\outputs\跨境电商综试区_基准?
+> 毓橛肫叫星魇?.do 
+
+. *=============================================================
+. * 跨境电商综合试验区政策 对企业漂绿/绿色投资的影响
+. * (1) 基准回归：多期双重差分 DID + 双向固定效应，估计核心系数 beta
+. * (2) 平行趋势检验：事件研究法，输出各期系数与 95% CI
+. * Stata 12 兼容 | 面板 stkcd-year | 标准误按企业聚类
+. *=============================================================
+. version 12
+
+. set more off
+
+. set linesize 255
+
+. 
+. cd "E:\学委工作\课程收集\大数据金融课程\大数据金融\outputs"
+E:\学委工作\课程收集\大数据金融课程\大数据金融\outputs
+
+. 
+. * did_reg_sample.dta 由 Python 合并生成：
+. *   被解释变量 GI1 / GI2（绿色投资1 / 绿色投资2，漂绿代理指标）
+. *   核心解释变量 DID（=Treat*Post，按用户口径已生成）
+. *   事件虚拟变量 pre5..post5（当年减政策生效年，两端分箱，基准期 -1 省略）
+. use did_reg_sample.dta, clear
+
+. xtset stkcd year
+       panel variable:  stkcd (unbalanced)
+        time variable:  year, 2001 to 2024, but with gaps
+                delta:  1 unit
+
+. 
+. * --- 控制变量与事件期列表 ---
+. local CTRL Size Lev ROA ATO Cashflow Growth TobinQ ListAge Board Indep Top1 SOE Dual FIXED
+
+. local EV pre5 pre4 pre3 pre2 current post1 post2 post3 post4 post5
+
+. local PERLIST -5 -4 -3 -2 0 1 2 3 4 5
+
+. 
+. * --- 统一样本：删去相关变量的缺失 ---
+. foreach v in GI1 GI2 DID `CTRL' {
+  2.     quietly drop if missing(`v')
+  3. }
+
+. 
+. di _n "===== 样本概况 ====="
+
+===== 样本概况 =====
+
+. count
+53591
+
+. summarize GI1 GI2 DID Size Lev ROA
+
+    Variable |       Obs        Mean    Std. Dev.       Min        Max
+-------------+--------------------------------------------------------
+         GI1 |     53591    .2450123    1.015081          0     7.1378
+         GI2 |     53591    .0187368    .0786359          0      .5503
+         DID |     53591    .4149204    .4927129          0          1
+        Size |     53591      22.062    1.263358   19.33262   26.45228
+         Lev |     53591    .4176176    .2035385   .0274426   .9901426
+-------------+--------------------------------------------------------
+         ROA |     53591    .0389871    .0670154   -.374996    .255226
+
+. 
+. *#############################################################
+. * 第一部分：基准回归（4 列递进），核心系数 beta = DID 的系数
+. *   列1 双向FE无控制  列2 双向FE+控制(主模型)  列3 仅年份FE  列4 仅年份FE+控制
+. *#############################################################
+. estimates clear
+
+. 
+. * ---------- GI1 ----------
+. quietly xtreg GI1 DID i.year, fe vce(cluster stkcd)
+
+. est store g1_c1
+
+. quietly xtreg GI1 DID `CTRL' i.year, fe vce(cluster stkcd)
+
+. est store g1_c2
+
+. quietly reg GI1 DID i.year, vce(cluster stkcd)
+
+. est store g1_c3
+
+. quietly reg GI1 DID `CTRL' i.year, vce(cluster stkcd)
+
+. est store g1_c4
+
+. 
+. * ---------- GI2 ----------
+. quietly xtreg GI2 DID i.year, fe vce(cluster stkcd)
+
+. est store g2_c1
+
+. quietly xtreg GI2 DID `CTRL' i.year, fe vce(cluster stkcd)
+
+. est store g2_c2
+
+. quietly reg GI2 DID i.year, vce(cluster stkcd)
+
+. est store g2_c3
+
+. quietly reg GI2 DID `CTRL' i.year, vce(cluster stkcd)
+
+. est store g2_c4
+
+. 
+. * --- 输出基准回归结果 CSV（纯 ASCII，便于 Python 读取）---
+. capture file close res
+
+. file open res using "基准回归_核心系数beta.csv", write replace
+(note: file 基准回归_核心系数beta.csv not found)
+
+. file write res "depvar,model,term,b,se,t,p,stars,N,r2,fe_firm,fe_year,ctrl" _n
+
+. 
+. foreach d in 1 2 {
+  2.     foreach c in 1 2 3 4 {
+  3.         est restore g`d'_c`c'
+  4.         local b = _b[DID]
+  5.         local se = _se[DID]
+  6.         local t = `b' / `se'
+  7.         local pv = 2*ttail(e(df_r), abs(`t'))
+  8.         local star = cond(`pv'<0.01,"***",cond(`pv'<0.05,"**",cond(`pv'<0.1,"*","")))
+  9.         capture local rr = e(r2)
+ 10.         if _rc local rr = .
+ 11.         if `c' == 1 | `c' == 2 {
+ 12.             capture local rw = e(r2_w)
+ 13.             if !_rc local rr = `rw'
+ 14.         }
+ 15.         local ff "YES"
+ 16.         if `c' == 3 | `c' == 4 local ff "NO"
+ 17.         local cc "NO"
+ 18.         if `c' == 2 | `c' == 4 local cc "YES"
+ 19.         local row = "GI`d'" + ",c`c'" + ",DID," + string(`b', "%9.6f") + "," + string(`se', "%9.6f") + "," + string(`t', "%9.4f") + "," + string(`pv', "%9.6f") + "," + "`star'" + "," + string(e(N), "%9.0f") + "," + string(`rr', "%9.6f") + ",`ff',YES,
+> `cc'"
+ 20.         file write res "`row'" _n
+ 21.     }
+ 22. }
+(results g1_c1 are active now)
+(results g1_c2 are active now)
+(results g1_c3 are active now)
+(results g1_c4 are active now)
+(results g2_c1 are active now)
+(results g2_c2 are active now)
+(results g2_c3 are active now)
+(results g2_c4 are active now)
+
+. file close res
+
+. 
+. di _n "===== 基准回归：核心系数 beta（DID）====="
+
+===== 基准回归：核心系数 beta（DID）=====
+
+. foreach d in 1 2 {
+  2.     foreach c in 1 2 3 4 {
+  3.         est restore g`d'_c`c'
+  4.         di "GI`d' col `c' : beta = " %9.6f _b[DID] "  se = " %9.6f _se[DID] "  N = " %9.0f e(N)
+  5.     }
+  6. }
+(results g1_c1 are active now)
+GI1 col 1 : beta = -0.058758  se =  0.024173  N =     53591
+(results g1_c2 are active now)
+GI1 col 2 : beta = -0.067362  se =  0.024001  N =     53591
+(results g1_c3 are active now)
+GI1 col 3 : beta = -0.130109  se =  0.026877  N =     53591
+(results g1_c4 are active now)
+GI1 col 4 : beta = -0.104908  se =  0.026647  N =     53591
+(results g2_c1 are active now)
+GI2 col 1 : beta =  0.001726  se =  0.001941  N =     53591
+(results g2_c2 are active now)
+GI2 col 2 : beta =  0.001669  se =  0.001935  N =     53591
+(results g2_c3 are active now)
+GI2 col 3 : beta = -0.014467  se =  0.002351  N =     53591
+(results g2_c4 are active now)
+GI2 col 4 : beta = -0.010960  se =  0.002318  N =     53591
+
+. 
+. *#############################################################
+. * 第二部分：平行趋势检验（事件研究法）
+. *   基准期 = 政策前 1 年(rel=-1)，该期虚拟变量不放入回归
+. *   政策前各期系数若不显著异于 0，则平行趋势假设成立
+. *#############################################################
+. estimates clear
+
+. quietly xtreg GI1 `EV' `CTRL' i.year, fe vce(cluster stkcd)
+
+. est store ev1
+
+. quietly xtreg GI2 `EV' `CTRL' i.year, fe vce(cluster stkcd)
+
+. est store ev2
+
+. 
+. capture file close ev
+
+. file open ev using "平行趋势_事件研究系数.csv", write replace
+(note: file 平行趋势_事件研究系数.csv not found)
+
+. file write ev "depvar,period,term,b,se,ci_l,ci_h,N" _n
+
+. 
+. local nw : word count `EV'
+
+. local crit = 1.96
+
+. foreach d in 1 2 {
+  2.     est restore ev`d'
+  3.     forvalues j = 1/`nw' {
+  4.         local nm : word `j' of `EV'
+  5.         local pp : word `j' of `PERLIST'
+  6.         capture local bb = _b[`nm']
+  7.         if _rc {
+  8.             local row = "GI`d'" + ",`pp'" + ",`nm'" + ",.,.,.,.," + string(e(N), "%9.0f")
+  9.             file write ev "`row'" _n
+ 10.         }
+ 11.         else {
+ 12.             local ss = _se[`nm']
+ 13.             local lo = `bb' - `crit' * `ss'
+ 14.             local hi = `bb' + `crit' * `ss'
+ 15.             local row = "GI`d'" + ",`pp'" + ",`nm'" + "," + string(`bb', "%9.6f") + "," + string(`ss', "%9.6f") + "," + string(`lo', "%9.6f") + "," + string(`hi', "%9.6f") + "," + string(e(N), "%9.0f")
+ 16.             file write ev "`row'" _n
+ 17.         }
+ 18.     }
+ 19. }
+(results ev1 are active now)
+(results ev2 are active now)
+
+. file close ev
+
+. 
+. di _n "===== 平行趋势：各期系数（含 95% CI）====="
+
+===== 平行趋势：各期系数（含 95% CI）=====
+
+. type "平行趋势_事件研究系数.csv"
+depvar,period,term,b,se,ci_l,ci_h,N
+GI1,-5,pre5,0.061706,0.034458,-0.005832,0.129244,53591
+GI1,-4,pre4,0.041647,0.030256,-0.017656,0.100949,53591
+GI1,-3,pre3,0.033593,0.027769,-0.020835,0.088021,53591
+GI1,-2,pre2,-0.005619,0.018989,-0.042837,0.031599,53591
+GI1,0,current,-0.020816,0.018715,-0.057497,0.015865,53591
+GI1,1,post1,-0.051227,0.026913,-0.103977,0.001523,53591
+GI1,2,post2,-0.068712,0.029286,-0.126113,-0.011310,53591
+GI1,3,post3,-0.089161,0.033206,-0.154246,-0.024077,53591
+GI1,4,post4,-0.094064,0.039072,-0.170646,-0.017482,53591
+GI1,5,post5,-0.133854,0.047612,-0.227173,-0.040535,53591
+GI2,-5,pre5,0.005723,0.003140,-0.000432,0.011878,53591
+GI2,-4,pre4,-0.000235,0.002233,-0.004611,0.004140,53591
+GI2,-3,pre3,0.000903,0.001841,-0.002704,0.004511,53591
+GI2,-2,pre2,0.000219,0.001379,-0.002484,0.002922,53591
+GI2,0,current,0.001925,0.001168,-0.000364,0.004213,53591
+GI2,1,post1,0.003744,0.001566,0.000674,0.006814,53591
+GI2,2,post2,0.003031,0.001979,-0.000848,0.006910,53591
+GI2,3,post3,0.000027,0.002209,-0.004303,0.004357,53591
+GI2,4,post4,0.000127,0.002548,-0.004867,0.005120,53591
+GI2,5,post5,-0.002629,0.003369,-0.009233,0.003975,53591
+
+. 
+. * --- 基准期检验：政策前各期联合显著？ ---
+. est restore ev1
+(results ev1 are active now)
+
+. capture test pre5 pre4 pre3 pre2
+
+. if !_rc di "GI1 pre-trend joint test p = " %9.4f r(p)
+GI1 pre-trend joint test p =    0.2177
+
+. est restore ev2
+(results ev2 are active now)
+
+. capture test pre5 pre4 pre3 pre2
+
+. if !_rc di "GI2 pre-trend joint test p = " %9.4f r(p)
+GI2 pre-trend joint test p =    0.0478
+
+. 
+. di _n "===== 全部完成：已生成两个 CSV 结果文件 ====="
+
+===== 全部完成：已生成两个 CSV 结果文件 =====
+
