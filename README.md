@@ -11,6 +11,7 @@
 | 作业三 | 双向固定效应模型回归 | [`stata-two-way-fixed-effects/`](stata-two-way-fixed-effects) | Stata 12 SE + Pandas |
 | 作业四 | 跨境电商综试区政策多期 DID、平行趋势、异质性检验与机制分析 | [`cross-border-ecommerce-did/`](cross-border-ecommerce-did) | Stata 12 SE + Pandas + PIL |
 | 作业五 | 上市公司绿色投资数据合并与三图可视化（柱状／散点／折线） | [`大数据金融_绿色投资分析/`](大数据金融_绿色投资分析) | Python + Pandas + ECharts + Matplotlib |
+| 作业六 | 供应链中断风险语料词频分析：SCDRisk 指标复现、词云与关注度测算 | [`supply-chain-disruption-text-analysis/`](supply-chain-disruption-text-analysis) | Python + Jieba + Gensim(Word2Vec) + WordCloud + Matplotlib |
 
 ---
 

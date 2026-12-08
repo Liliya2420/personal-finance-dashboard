@@ -1,0 +1,14 @@
+# 分词中间缓存（约 80MB，跑完可删，可由 code/01_analysis.py 重新生成）
+_tokens_cache.jsonl
+
+# 原始语料（课程材料，体积大，本地保留）
+data/
+*.txt
+
+# Office 临时文件
+~$*
+*.tmp
+
+# Python 缓存
+__pycache__/
+*.pyc
